@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Compare Two Logs</title>
+    <style>
+      body {
+        background: #0b0b0d;
+        color: #e2e2e2;
+        font-family: "Inter", sans-serif;
+        margin: 40px 100px;
+      }
+      h1 {
+        color: #d4af37;
+      }
+      .section {
+        background: #1a1b1e;
+        padding: 20px;
+        border-radius: 8px;
+        border: 1px solid #2a2b2f;
+        margin-bottom: 30px;
+      }
+      input[type="file"] {
+        background: #111;
+        color: #e2e2e2;
+        border: 1px solid #2a2b2f;
+        padding: 8px;
+        border-radius: 6px;
+        cursor: pointer;
+      }
+      button {
+        background: #d4af37;
+        color: #111;
+        border: none;
+        padding: 8px 16px;
+        border-radius: 6px;
+        cursor: pointer;
+        font-weight: 600;
+        transition: 0.25s;
+      }
+      button:hover {
+        background: #c4a530;
+      }
+      ul {
+        list-style-type: disc;
+        padding-left: 20px;
+      }
+      .muted {
+        color: #aaa;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="section">
+      <h1>⚖️ Compare Two Log Files</h1>
+      <p class="muted">
+        Upload an older and a newer log file to detect changes.
+      </p>
+      <form method="POST" enctype="multipart/form-data">
+        <input type="file" name="old_log" accept=".log,.txt" required />
+        <input type="file" name="new_log" accept=".log,.txt" required />
+        <button type="submit">Compare</button>
+      </form>
+    </div>
+
+    {% if result %}
+    <div class="section">
+      <h2>📊 Comparison Results</h2>
+      <p><b>Old Log Entries:</b> {{ result.old_count }}</p>
+      <p><b>New Log Entries:</b> {{ result.new_count }}</p>
+      <p><b>Common Entries:</b> {{ result.same }}</p>
+
+      <h3 style="color: #7ed957">🟢 Added Entries</h3>
+      {% if result.added %}
+      <ul>
+        {% for msg in result.added %}
+        <li>{{ msg }}</li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="muted">No new entries.</p>
+      {% endif %}
+
+      <h3 style="color: #ff4d4d">🔴 Removed Entries</h3>
+      {% if result.removed %}
+      <ul>
+        {% for msg in result.removed %}
+        <li>{{ msg }}</li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="muted">No removed entries.</p>
+      {% endif %}
+    </div>
+    {% endif %}
+  </body>
+</html>

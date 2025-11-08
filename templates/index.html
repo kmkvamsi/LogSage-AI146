@@ -1,0 +1,995 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Log Analyzer Dashboard</title>
+
+    <style>
+      /* ===================== AI LAB THEME ===================== */
+      :root {
+        --bg-0: #020203; /* true black */
+        --bg-1: #0a0b0d; /* deep graphite */
+        --glass: #0e1013cc; /* translucent glass */
+        --stroke: #21242a; /* card border */
+        --text: #e6e7ea; /* main text */
+        --muted: #a2a6ad; /* muted text */
+        --accent: #d4af37; /* subtle gold */
+        --accent-soft: rgba(212, 175, 55, 0.18);
+        --success: #7ed957;
+        --warn: #ffb84d;
+        --error: #ff4d4d;
+        --shadow-1: 0 8px 24px rgba(0, 0, 0, 0.45);
+        --shadow-2: 0 16px 50px rgba(0, 0, 0, 0.55);
+        --radius: 14px;
+        --radius-sm: 10px;
+        --radius-lg: 18px;
+      }
+
+      /* Lab background: gradient + animated radial glow (very subtle) */
+      body {
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI,
+          Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+        margin: 0;
+        color: var(--text);
+        background: radial-gradient(
+            1200px 800px at 80% 20%,
+            rgba(212, 175, 55, 0.06),
+            transparent 55%
+          ),
+          radial-gradient(
+            1000px 900px at 10% 90%,
+            rgba(80, 120, 255, 0.05),
+            transparent 55%
+          ),
+          linear-gradient(180deg, var(--bg-1), var(--bg-0));
+        min-height: 100dvh;
+      }
+
+      /* Content wrapper keeps your original spacing */
+      .lab-container {
+        padding: 38px clamp(20px, 5vw, 100px);
+      }
+
+      /* ===================== HEADINGS & LINKS ===================== */
+      h1,
+      h2,
+      h3 {
+        color: var(--text);
+        letter-spacing: 0.2px;
+        margin: 0 0 10px;
+      }
+      h1 {
+        font-weight: 800;
+        font-size: 28px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      h1::after {
+        content: "";
+        height: 2px;
+        width: 60px;
+        margin-left: 8px;
+        background: linear-gradient(90deg, var(--accent), transparent);
+        border-radius: 999px;
+        opacity: 0.85;
+      }
+      a {
+        color: var(--accent);
+        text-decoration: none;
+      }
+      a:hover {
+        text-decoration: underline;
+      }
+
+      /* ===================== CARDS / SECTIONS ===================== */
+      .section {
+        background: linear-gradient(
+            180deg,
+            rgba(255, 255, 255, 0.02),
+            rgba(255, 255, 255, 0)
+          ),
+          var(--glass);
+        border: 1px solid var(--stroke);
+        border-radius: var(--radius);
+        padding: 22px;
+        margin: 0 0 26px;
+        box-shadow: var(--shadow-1);
+        backdrop-filter: blur(8px);
+        transition: transform 0.25s ease, box-shadow 0.25s ease,
+          border-color 0.25s ease;
+      }
+      .section:hover {
+        transform: translateY(-2px);
+        box-shadow: var(--shadow-2);
+        border-color: #2b2f36;
+      }
+
+      /* muted helper text */
+      .muted {
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      /* ===================== FORM ===================== */
+      form {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-top: 12px;
+      }
+      input[type="file"] {
+        flex: 1;
+        background: #0b0e11;
+        color: var(--text);
+        border: 1px dashed #2b2f36;
+        padding: 10px 12px;
+        border-radius: var(--radius-sm);
+        cursor: pointer;
+        transition: all 0.25s ease;
+      }
+      input[type="file"]:hover {
+        border-color: #3a3f48;
+        background: #0f1216;
+      }
+      button {
+        background: var(--accent);
+        color: #0e0f11;
+        border: none;
+        border-radius: var(--radius-sm);
+        padding: 10px 18px;
+        font-weight: 700;
+        letter-spacing: 0.2px;
+        cursor: pointer;
+        box-shadow: 0 6px 20px var(--accent-soft);
+        transition: transform 0.2s ease, box-shadow 0.25s ease,
+          opacity 0.2s ease;
+      }
+      button:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 10px 26px var(--accent-soft);
+      }
+      button:active {
+        transform: translateY(0);
+        opacity: 0.9;
+      }
+
+      /* special outline button */
+      .new-upload-btn {
+        background: transparent;
+        border: 1px solid var(--accent);
+        color: var(--accent);
+      }
+      .new-upload-btn:hover {
+        background: var(--accent);
+        color: #0f1012;
+      }
+
+      /* ===================== TABLE ===================== */
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 16px;
+        font-size: 14px;
+        border-radius: 12px;
+        overflow: hidden;
+        border: 1px solid var(--stroke);
+      }
+      th,
+      td {
+        padding: 11px 12px;
+        text-align: left;
+      }
+      th {
+        background: #14171c;
+        color: #d8d9dd;
+        text-transform: uppercase;
+        font-size: 12px;
+        letter-spacing: 0.6px;
+      }
+      tr {
+        background: rgba(255, 255, 255, 0.01);
+      }
+      tr:nth-child(even) {
+        background: rgba(255, 255, 255, 0.03);
+      }
+      tr:hover {
+        background: rgba(255, 255, 255, 0.05);
+        transition: background 0.2s ease;
+      }
+
+      /* ===================== CODE BLOCKS ===================== */
+      pre {
+        background: #0c0f13;
+        border-left: 3px solid var(--accent);
+        border: 1px solid #21242a;
+        border-radius: 10px;
+        padding: 10px 12px;
+        font-size: 13px;
+        overflow-x: auto;
+      }
+      .error {
+        border-left-color: var(--error);
+        color: #ff9f9f;
+      }
+      .warning {
+        border-left-color: var(--warn);
+        color: #ffd79a;
+      }
+
+      /* ===================== LISTS ===================== */
+      ul {
+        list-style: none;
+        padding-left: 0;
+        margin: 10px 0 0;
+      }
+      li {
+        background: rgba(255, 255, 255, 0.02);
+        border: 1px solid var(--stroke);
+        border-radius: 10px;
+        padding: 9px 12px;
+        margin-bottom: 8px;
+        transition: transform 0.2s ease, background 0.2s ease,
+          border-color 0.2s ease;
+      }
+      li:hover {
+        background: rgba(255, 255, 255, 0.04);
+        transform: translateX(3px);
+        border-color: #2b2f36;
+      }
+
+      /* ===================== SUMMARY ===================== */
+      .summary-text {
+        line-height: 1.85;
+        font-size: 15px;
+        color: #e9eaec;
+        padding: 6px 2px;
+      }
+      .summary-text b {
+        color: #f0f1f3;
+      }
+      .summary-text ul {
+        list-style: disc;
+        margin-left: 20px;
+      }
+      .summary-text li {
+        background: none;
+        border: none;
+        padding: 2px 0;
+        transform: none;
+      }
+
+      /* ===================== KPI (Adjusted for density) ===================== */
+      .kpi-grid {
+        display: grid;
+        gap: 10px; /* Reduced gap */
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        margin-top: 10px; /* Reduced margin */
+      }
+      .kpi {
+        background: linear-gradient(
+            180deg,
+            rgba(255, 255, 255, 0.03),
+            rgba(255, 255, 255, 0)
+          ),
+          #0d0f12;
+        border: 1px solid var(--stroke);
+        border-radius: var(--radius);
+        padding: 14px; /* Reduced padding slightly */
+        text-align: center;
+        box-shadow: var(--shadow-1);
+      }
+      .kpi .label {
+        color: #b7bcc4;
+        font-size: 11px; /* Slightly smaller label */
+        letter-spacing: 0.6px;
+        text-transform: uppercase;
+      }
+      .kpi .value {
+        margin-top: 4px; /* Reduced margin */
+        font-size: 20px; /* Slightly smaller value */
+        font-weight: 800;
+        color: #f6f7f8;
+      }
+      .kpi .sub {
+        margin-top: 4px;
+        color: #9aa1ab;
+        font-size: 11px;
+      }
+
+      /* ===================== CHARTS ===================== */
+      .chart-container {
+        text-align: center;
+        margin-top: 14px;
+      }
+      .chart-container img {
+        border-radius: 12px;
+        border: 1px solid var(--stroke);
+        width: 92%;
+        max-width: 900px;
+        box-shadow: var(--shadow-1);
+        transition: transform 0.25s ease, box-shadow 0.25s ease;
+      }
+      .chart-container img:hover {
+        transform: scale(1.01);
+        box-shadow: var(--shadow-2);
+      }
+
+      /* --- Clustering Chart Size Reduction --- */
+      .cluster-chart img {
+        width: 75% !important; /* Decreased size */
+        max-width: 700px !important; /* Max width to ensure it scales down */
+      }
+      /* ------------------------------------- */
+
+      /* ===================== ALERT ===================== */
+      .alert {
+        background: linear-gradient(
+          180deg,
+          rgba(126, 217, 87, 0.08),
+          rgba(126, 217, 87, 0.02)
+        );
+        border-left: 4px solid var(--success);
+        border: 1px solid #2a3a2d;
+        border-radius: 12px;
+        padding: 14px;
+        color: #a6ec9a;
+        font-weight: 600;
+      }
+
+      /* ===================== INLINE CHAT (New Styling) ===================== */
+      .chat-box {
+        display: flex;
+        gap: 8px;
+        margin-top: 10px;
+        background: var(
+          --glass
+        ); /* Subtle glass background for the container */
+        border: 1px solid var(--stroke);
+        border-radius: var(--radius-sm);
+        padding: 6px;
+        align-items: center;
+      }
+      .chat-input {
+        flex: 1;
+        border: none;
+        background: #0f1216; /* Darker input background */
+        color: var(--text);
+        padding: 10px 12px;
+        border-radius: 7px;
+        outline: none;
+        transition: background 0.2s;
+        font-size: 14px;
+      }
+      .chat-input:focus {
+        background: #14171c;
+      }
+      .chat-send {
+        background: var(--accent);
+        color: #0e0f11;
+        border: none;
+        border-radius: 7px;
+        padding: 10px 16px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: background 0.2s, transform 0.1s;
+      }
+      .chat-send:hover {
+        background: #f1d783;
+        transform: translateY(-1px);
+      }
+
+      /* Answer and Context Boxes */
+      .chat-ans {
+        margin-top: 12px;
+        padding: 12px;
+        background: #0c0f13;
+        border: 1px solid #21242a;
+        border-left: 3px solid var(--accent);
+        border-radius: var(--radius-sm);
+        white-space: pre-wrap;
+        font-size: 14px;
+        line-height: 1.6;
+      }
+      .context {
+        margin-top: 10px;
+        padding: 10px;
+        background: #0c0f13;
+        border: 1px solid #21242a;
+        border-left: 3px solid var(--muted);
+        border-radius: var(--radius-sm);
+        white-space: pre-wrap;
+        color: var(--muted);
+        font-size: 12px;
+      }
+      /* ============================================================= */
+
+      /* ===================== FLOATING CHAT (kept your structure) ===================== */
+      #floatingChat {
+        position: fixed;
+        bottom: 26px;
+        right: 26px;
+        z-index: 1000;
+      }
+      #chatToggle {
+        background: var(--accent);
+        color: #0f1114;
+        border: none;
+        border-radius: 50%;
+        width: 60px;
+        height: 60px;
+        font-size: 26px;
+        cursor: pointer;
+        box-shadow: 0 8px 28px var(--accent-soft);
+        transition: transform 0.18s ease, box-shadow 0.25s ease;
+      }
+      #chatToggle:hover {
+        transform: translateY(-2px) scale(1.03);
+        box-shadow: 0 12px 36px var(--accent-soft);
+      }
+
+      #chatWindow {
+        position: fixed;
+        bottom: 100px;
+        right: 40px;
+        width: 340px;
+        height: 430px;
+        background: linear-gradient(
+            180deg,
+            rgba(255, 255, 255, 0.02),
+            rgba(255, 255, 255, 0)
+          ),
+          var(--glass);
+        border: 1px solid var(--stroke);
+        border-radius: 16px;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        box-shadow: var(--shadow-2);
+        backdrop-filter: blur(10px);
+      }
+      #chatWindow.hidden {
+        display: none !important;
+      }
+      #chatHeader {
+        background: linear-gradient(90deg, var(--accent) 0%, #f6de7a 100%);
+        color: #0e0f11;
+        font-weight: 900;
+        padding: 10px 12px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        user-select: none;
+        cursor: grab;
+      }
+      #chatHeader:active {
+        cursor: grabbing;
+      }
+      #chatHeader button {
+        background: #0f1114;
+        color: #f1d783;
+        border: none;
+        border-radius: 8px;
+        padding: 6px 8px;
+        font-weight: 800;
+        cursor: pointer;
+      }
+      #chatMessages {
+        flex: 1;
+        padding: 10px;
+        overflow-y: auto;
+        background: #0c0e12;
+        font-size: 14px;
+        border-top: 1px solid #1b1f26;
+      }
+      .msg-user {
+        text-align: right;
+        color: #f1d783;
+        margin-bottom: 8px;
+      }
+      .msg-ai {
+        text-align: left;
+        color: #e6e7ea;
+        margin-bottom: 8px;
+      }
+      #chatInputContainer {
+        display: flex;
+        border-top: 1px solid #1b1f26;
+        background: #0c0e12;
+      }
+      #chatInput {
+        flex: 1;
+        border: none;
+        padding: 10px;
+        background: transparent;
+        color: #fff;
+        outline: none;
+      }
+      #chatSend {
+        background: var(--accent);
+        color: #0f1114;
+        border: none;
+        padding: 10px 14px;
+        cursor: pointer;
+        font-weight: 800;
+      }
+
+      /* ===================== LOADING OVERLAY (kept your hook) ===================== */
+      #loadingOverlay {
+        position: fixed;
+        inset: 0;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        background: rgba(2, 3, 5, 0.65);
+        backdrop-filter: blur(6px);
+        z-index: 2000;
+      }
+      .loader {
+        width: 120px;
+        height: 120px;
+        border-radius: 50%;
+        background: radial-gradient(
+            closest-side,
+            rgba(212, 175, 55, 0.9) 68%,
+            transparent 72% 100%
+          ),
+          conic-gradient(var(--accent) 0 25%, rgba(212, 175, 55, 0.25) 0 100%);
+        -webkit-mask: radial-gradient(
+          farthest-side,
+          transparent calc(100% - 16px),
+          #000 0
+        );
+        animation: spin 1s infinite linear;
+        box-shadow: 0 0 40px rgba(212, 175, 55, 0.25),
+          inset 0 0 40px rgba(212, 175, 55, 0.25);
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      .loader-label {
+        margin-top: 16px;
+        color: #d8d9dd;
+        letter-spacing: 0.3px;
+      }
+
+      /* Footer */
+      footer {
+        color: #9aa1ab;
+        font-size: 12px;
+        padding: 30px;
+        text-align: center;
+      }
+
+      /* Keep your old classes too (backward-compatible) */
+      .summary-text ul,
+      .summary-text li,
+      .new-upload-btn,
+      .alert,
+      .kpi-grid,
+      .kpi,
+      table,
+      th,
+      td,
+      tr,
+      pre,
+      .error,
+      .warning {
+        /* intentionally empty */
+      }
+    </style>
+  </head>
+
+  <body>
+    <div id="loadingOverlay">
+      <div style="display: flex; flex-direction: column; align-items: center">
+        <div class="loader"></div>
+        <div class="loader-label">Analyzing logs with AI…</div>
+      </div>
+    </div>
+
+    <div id="floatingChat">
+      <button id="chatToggle" title="Ask Log AI">💬</button>
+
+      <div id="chatWindow" class="hidden">
+        <div id="chatHeader">
+          <span>AI Log Assistant</span>
+          <button id="closeChat">✖</button>
+        </div>
+        <div id="chatMessages"></div>
+        <div id="chatInputContainer">
+          <input
+            type="text"
+            id="chatInput"
+            placeholder="Ask about your logs..."
+          />
+          <button id="chatSend">Send</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lab-container">
+      <div class="section">
+        <h1>📁 Log Analyzer Dashboard</h1>
+        <p class="muted">
+          Upload a log file (.txt or .log) <b>or a zipped project folder</b> to
+          analyze system behavior and detect issues.
+        </p>
+        <form
+          method="POST"
+          enctype="multipart/form-data"
+          onsubmit="showLoading()"
+        >
+          <input type="file" name="logfile" accept=".log,.txt,.zip" required />
+          <button type="submit">Analyze</button>
+        </form>
+      </div>
+
+      {% if kpis %}
+      <div class="section">
+        <h2>📈 Log Intelligence Dashboard</h2>
+        <div class="kpi-grid">
+          <div class="kpi">
+            <div class="label">Total Events</div>
+            <div class="value">{{ kpis.total_events }}</div>
+          </div>
+          <div class="kpi">
+            <div class="label">Errors</div>
+            <div class="value">{{ kpis.errors }}</div>
+          </div>
+          <div class="kpi">
+            <div class="label">Warnings</div>
+            <div class="value">{{ kpis.warnings }}</div>
+          </div>
+          <div class="kpi">
+            <div class="label">Peak Time</div>
+            <div class="value">{{ kpis.peak_time }}</div>
+            <div class="sub">{{ kpis.peak_count }} events</div>
+          </div>
+          <div class="kpi">
+            <div class="label">Top Issue</div>
+            <div class="value" title="{{ kpis.top_issue }}">
+              {{ kpis.top_issue }}
+            </div>
+          </div>
+        </div>
+      </div>
+      {% endif %} {% if summary %}
+      <div class="section">
+        <h2>🧠 Gemini AI Summary</h2>
+        <div class="summary-text">{{ summary | safe }}</div>
+
+        <h3 style="margin-top: 18px">💬 Ask your logs</h3>
+        <div class="chat-box">
+          <input
+            class="chat-input"
+            id="chatQ"
+            placeholder="e.g., What caused the spike at 10:03?"
+          />
+          <button class="chat-send" onclick="ask()">Ask</button>
+        </div>
+        <div id="chatA" class="chat-ans" style="display: none"></div>
+        <div id="chatCtx" class="context" style="display: none"></div>
+      </div>
+      {% endif %} {% if parsed_events %}
+      <div class="section">
+        <h2>📑 Parsed Event Preview</h2>
+        <table>
+          <tr>
+            <th>#</th>
+            <th>Timestamp</th>
+            <th>Level</th>
+            <th>Message</th>
+          </tr>
+          {% for event in parsed_events %}
+          <tr>
+            <td>{{ loop.index }}</td>
+            <td>{{ event["ts_raw"] }}</td>
+            <td>{{ event["level"] }}</td>
+            <td>{{ event["message"] }}</td>
+          </tr>
+          {% endfor %}
+        </table>
+      </div>
+      {% endif %} {% if chart_available %}
+      <div class="section">
+        <h2>📊 Event Trend Chart</h2>
+        <div class="chart-container">
+          <img
+            src="{{ url_for('static', filename='event_trend.png') }}"
+            alt="Event Trend"
+          />
+        </div>
+      </div>
+      {% endif %} {% if heatmap_available %}
+      <div class="section">
+        <h2>🔥 Anomaly Heatmap</h2>
+        <div class="chart-container">
+          <img
+            src="{{ url_for('static', filename='anomaly_heatmap.png') }}"
+            alt="Anomaly Heatmap"
+          />
+        </div>
+      </div>
+      {% endif %} {% if cluster_available %}
+      <div class="section">
+        <h2>🤖 Log Pattern Clustering (AI Insight)</h2>
+        <p class="muted">
+          Grouped similar log messages using K-Means machine learning
+          clustering.
+        </p>
+        <div class="chart-container cluster-chart">
+          <img
+            style="width: 15rem"
+            src="{{ url_for('static', filename='cluster_chart.png') }}"
+            alt="Clustering"
+          />
+        </div>
+      </div>
+
+      <div style="text-align: center; margin-top: 50px">
+        <form action="{{ url_for('compare') }}" method="get">
+          <button
+            type="submit"
+            style="
+              padding: 14px 28px;
+              background: #d4af37;
+              color: black;
+              font-size: 16px;
+              border-radius: 10px;
+              border: none;
+              cursor: pointer;
+            "
+          >
+            🔍 Launch Compare Tool
+          </button>
+        </form>
+      </div>
+
+      <style>
+        /* === Compare Two Logs Highlight (AI LAB) === */
+        .compare-section {
+          display: flex;
+          justify-content: center;
+          margin: 30px 0 20px;
+        }
+        .compare-card {
+          position: relative;
+          z-index: 5; /* ensure above background effects */
+          pointer-events: auto; /* allow clicks inside */
+        }
+        .compare-card::before {
+          pointer-events: none; /* prevent the glowing overlay from blocking clicks */
+        }
+        .compare-btn {
+          cursor: pointer !important; /* enforce the hand cursor */
+          z-index: 10; /* keep button clickable on top of overlay */
+        }
+
+        .compare-card::before {
+          content: "";
+          position: absolute;
+          inset: 0;
+          background: radial-gradient(
+            circle at 50% 0%,
+            rgba(212, 175, 55, 0.15),
+            transparent 70%
+          );
+          opacity: 0;
+          transition: opacity 0.4s ease;
+        }
+
+        .compare-card:hover::before {
+          opacity: 1;
+        }
+
+        .compare-card:hover {
+          transform: translateY(-4px);
+          box-shadow: 0 0 50px rgba(212, 175, 55, 0.15);
+          border-color: rgba(212, 175, 55, 0.6);
+        }
+
+        .compare-header span {
+          display: block;
+          font-size: 20px;
+          font-weight: 800;
+          color: var(--accent);
+          margin-bottom: 6px;
+          text-shadow: 0 0 12px rgba(212, 175, 55, 0.3);
+        }
+
+        .compare-header p {
+          font-size: 13.5px;
+          color: #b4b4b4;
+          margin: 0 0 16px;
+        }
+
+        .compare-btn {
+          background: var(--accent);
+          color: #0d0d0e;
+          border: none;
+          border-radius: 10px;
+          padding: 12px 22px;
+          font-size: 15px;
+          font-weight: 700;
+          cursor: pointer;
+          box-shadow: 0 0 18px rgba(212, 175, 55, 0.35);
+          transition: all 0.3s ease;
+          animation: pulseGlow 2.8s infinite ease-in-out;
+        }
+
+        .compare-btn:hover {
+          transform: scale(1.05);
+          box-shadow: 0 0 28px rgba(212, 175, 55, 0.45);
+        }
+
+        @keyframes pulseGlow {
+          0%,
+          100% {
+            box-shadow: 0 0 18px rgba(212, 175, 55, 0.25);
+          }
+          50% {
+            box-shadow: 0 0 28px rgba(212, 175, 55, 0.45);
+          }
+        }
+      </style>
+
+      <script>
+        document.addEventListener("DOMContentLoaded", () => {
+          const btn = document.getElementById("launchCompare");
+          if (btn) {
+            btn.addEventListener("click", () => {
+              console.log("Navigating to compare..."); // debug log
+              window.location.href = "{{ url_for('compare') }}";
+            });
+          } else {
+            console.error("LaunchCompare button not found.");
+          }
+        });
+      </script>
+
+      {% endif %} {% if summary %} {% if performance %}
+      <div class="section">
+        <h2>⚙️ Performance Metrics</h2>
+        <ul>
+          <li>⏱️ Parse Time: <b>{{ performance.parse_time }} seconds</b></li>
+          <li>
+            🧮 Events Processed: <b>{{ performance.events_processed }}</b>
+          </li>
+          <li>💾 Memory Used: <b>{{ performance.memory_used }} MB</b></li>
+          <li>⚙️ CPU Usage: <b>{{ performance.cpu_usage }}%</b></li>
+        </ul>
+      </div>
+      {% endif %}
+
+      <div class="alert">
+        ✔ Analysis complete — upload another log file to analyze again.
+        <br /><br />
+        <a href="{{ url_for('download_report') }}" target="_blank">
+          <button>📄 Download Report</button>
+        </a>
+      </div>
+      {% endif %}
+    </div>
+
+    <script>
+      // Inline "Ask your logs" (unchanged)
+      async function ask() {
+        const q = document.getElementById("chatQ").value.trim();
+        if (!q) return;
+        const aBox = document.getElementById("chatA");
+        const cBox = document.getElementById("chatCtx");
+        aBox.style.display = "block";
+        aBox.textContent = "Thinking...";
+        cBox.style.display = "none";
+        cBox.textContent = "";
+        try {
+          const resp = await fetch("/chat", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ question: q }),
+          });
+          const data = await resp.json();
+          aBox.textContent = data.answer || "No answer.";
+          if (data.context && data.context.length) {
+            cBox.style.display = "block";
+            cBox.textContent = "Context used:\n- " + data.context.join("\n- ");
+          }
+        } catch (e) {
+          aBox.textContent = "Error contacting server.";
+        }
+      }
+
+      // Floating Chat toggle (unchanged behavior)
+      const chatToggle = document.getElementById("chatToggle");
+      const chatWindow = document.getElementById("chatWindow");
+      const closeChat = document.getElementById("closeChat");
+      const chatSend = document.getElementById("chatSend");
+      const chatInput = document.getElementById("chatInput");
+      const chatMessages = document.getElementById("chatMessages");
+
+      chatToggle.addEventListener("click", () => {
+        chatWindow.classList.toggle("hidden");
+      });
+      closeChat.addEventListener("click", () => {
+        chatWindow.classList.add("hidden");
+      });
+
+      chatSend.addEventListener("click", sendMsg);
+      chatInput.addEventListener("keypress", (e) => {
+        if (e.key === "Enter") sendMsg();
+      });
+
+      async function sendMsg() {
+        const msg = chatInput.value.trim();
+        if (!msg) return;
+        appendMsg("user", msg);
+        chatInput.value = "";
+        appendMsg("ai", "Thinking...");
+        try {
+          const res = await fetch("/chat", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ question: msg }),
+          });
+          const data = await res.json();
+          chatMessages.lastChild.textContent = data.answer || "No response.";
+        } catch (e) {
+          chatMessages.lastChild.textContent = "Error contacting AI.";
+        }
+      }
+      function appendMsg(role, text) {
+        const div = document.createElement("div");
+        div.className = role === "user" ? "msg-user" : "msg-ai";
+        div.textContent = text;
+        chatMessages.appendChild(div);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+      }
+
+      // Draggable chat (header as handle) – minimal & safe
+      (function () {
+        const header = document.getElementById("chatHeader");
+        const box = document.getElementById("chatWindow");
+        let isDown = false,
+          offsetX = 0,
+          offsetY = 0;
+
+        header.addEventListener("mousedown", (e) => {
+          isDown = true;
+          offsetX = e.clientX - box.offsetLeft;
+          offsetY = e.clientY - box.offsetTop;
+        });
+        document.addEventListener("mouseup", () => {
+          isDown = false;
+        });
+        document.addEventListener("mousemove", (e) => {
+          if (!isDown) return;
+          box.style.left = `${e.clientX - offsetX}px`;
+          box.style.top = `${e.clientY - offsetY}px`;
+          box.style.right = "auto";
+          box.style.bottom = "auto";
+          box.style.position = "fixed";
+        });
+      })();
+
+      // Loader hook (you already call showLoading() on form submit)
+      function showLoading() {
+        document.getElementById("loadingOverlay").style.display = "flex";
+      }
+    </script>
+
+    <script>
+      document.addEventListener("click", function (event) {
+        const btn = event.target.closest("#launchCompare");
+        if (btn) {
+          console.log("Redirecting to Compare Tool...");
+          window.location.href = "{{ url_for('compare') }}";
+        }
+      });
+    </script>
+
+    <footer>© 2025 Log Analyzer AI</footer>
+  </body>
+</html>

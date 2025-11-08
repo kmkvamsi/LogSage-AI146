@@ -1,0 +1,1 @@
+["Unknown\t[INFO] 127.0.0.1 - - [07/Nov/2025:09:05:23 +0000] \"GET /index.html HTTP/1.1\" 200 1243\nUnknown\t[INFO] 127.0.0.1 - - [07/Nov/2025:09:05:24 +0000] \"GET /api/data HTTP/1.1\" 500 742\nUnknown\t[INFO] 127.0.0.1 - - [07/Nov/2025:09:05:26 +0000] \"GET /api/data HTTP/1.1\" 200 745"]
